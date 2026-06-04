@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interview Assistance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #22d3ee;
+      --success: #34d399;
+      --danger: #f87171;
+      --radius: 16px;
+      --copilot-width: 380px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    body.copilot-only { overflow: hidden; }
+    body.copilot-only .main-chrome { display: none !important; }
+    body.copilot-only .practice-copilot-wrap { margin: 0; max-width: none; }
+    body.copilot-only .practice-input-col { display: none; }
+    body.copilot-only .copilot-sidebar {
+      position: fixed; inset: 0; width: 100%; max-width: 100%;
+      border-left: none; border-radius: 0;
+    }
+    .bg-mesh {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% -10%, rgba(99, 102, 241, 0.35), transparent),
+        radial-gradient(ellipse 60% 40% at 90% 10%, rgba(34, 211, 238, 0.2), transparent);
+    }
+    .container { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; }
+    body.has-copilot-bar .container { max-width: none; padding-right: calc(var(--copilot-width) + 32px); }
+    header { text-align: center; margin-bottom: 28px; }
+    header h1 {
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff, #a5b4fc, #67e8f9);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    header p { color: var(--muted); font-size: 14px; margin-top: 6px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab {
+      padding: 10px 18px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .tab.active { background: var(--accent); color: white; border-color: transparent; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px; margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 12px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--muted); margin-bottom: 14px;
+    }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input, textarea, select {
+      width: 100%; background: rgba(0,0,0,0.35); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-family: inherit; font-size: 14px; margin-bottom: 12px;
+    }
+    textarea { min-height: 80px; resize: vertical; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .row2 { grid-template-columns: 1fr; } }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 16px; border-radius: 10px; border: none;
+      font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #8b5cf6); color: white; }
+    .btn-ghost { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--border); }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .checklist { list-style: none; font-size: 13px; color: var(--muted); }
+    .checklist li { padding: 6px 0 6px 20px; position: relative; }
+    .checklist li::before { content: "✓"; position: absolute; left: 0; color: var(--success); }
+    .call-hint {
+      font-size: 12px; color: var(--muted); background: rgba(0,0,0,0.25);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;
+    }
+    .shortcut-hint {
+      font-size: 11px; color: var(--accent-2); margin-top: 8px;
+    }
+    .topic-list { list-style: none; }
+    .topic-list li {
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      margin-bottom: 8px; cursor: pointer; font-size: 14px;
+    }
+    .topic-list li:hover { border-color: var(--accent); }
+    .hint { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .resume-summary { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+    /* Practice copilot layout */
+    .practice-copilot-wrap { position: relative; }
+    .practice-input-col { max-width: 420px; }
+    .practice-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px;
+    }
+    .mic-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+    .mic-sm {
+      width: 44px; height: 44px; border-radius: 50%; border: none; cursor: pointer;
+      background: var(--accent); color: white; font-size: 18px; flex-shrink: 0;
+    }
+    .mic-sm.listening { background: #ef4444; animation: pulse 1.2s ease infinite; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+    .live-transcript {
+      font-size: 13px; color: var(--accent-2); min-height: 20px; margin-bottom: 10px;
+      font-style: italic;
+    }
+    .live-transcript.empty { color: var(--muted); }
+    .speech-unsupported { color: var(--danger); font-size: 12px; margin-bottom: 8px; }
+
+    .copilot-sidebar {
+      position: fixed;
+      top: 16px; right: 16px;
+      width: var(--copilot-width);
+      max-height: 85vh;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.97);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+      backdrop-filter: blur(12px);
+    }
+    body.copilot-hidden .copilot-sidebar,
+    body.copilot-hidden .copilot-chip { display: none !important; }
+    body.copilot-minimized .copilot-sidebar { display: none; }
+    body:not(.copilot-minimized) .copilot-chip { display: none; }
+
+    .copilot-sidebar-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; gap: 8px;
+    }
+    .copilot-sidebar-header h3 {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+    }
+    .copilot-actions { display: flex; gap: 4px; }
+    .copilot-actions button {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 8px; padding: 4px 8px; font-size: 11px; cursor: pointer;
+    }
+    .copilot-actions button:hover { color: var(--text); border-color: var(--accent); }
+    .response {
+      flex: 1; overflow-y: auto;
+      background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; min-height: 200px; max-height: 55vh;
+      white-space: pre-wrap; font-size: 14px; line-height: 1.65;
+    }
+    .response.large-text { font-size: 16px; line-height: 1.75; }
+    .response.loading { color: var(--muted); }
+    .teleprompter {
+      font-size: 17px; line-height: 1.8; font-weight: 500;
+    }
+    .meta-line { font-size: 11px; color: var(--accent-2); margin-top: 8px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 12px;
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); margin-top: 10px;
+    }
+    .status-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .status-pill.ready .dot { background: var(--success); }
+    .status-pill.busy .dot { background: var(--accent-2); }
+    .status-pill.error .dot { background: var(--danger); }
+
+    .copilot-chip {
+      position: fixed; bottom: 20px; right: 20px; z-index: 99;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      color: white; border: none; border-radius: 999px;
+      padding: 12px 20px; font-size: 13px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.45);
+      max-width: 280px; text-align: left;
+    }
+    .copilot-chip small { display: block; font-weight: 400; opacity: 0.85; font-size: 11px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 4px; }
+
+    .grid-focus { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 900px) {
+      body.has-copilot-bar .container { padding-right: 20px; }
+      .copilot-sidebar {
+        position: relative; top: auto; right: auto; width: 100%; max-height: none;
+        margin-top: 16px;
+      }
+      body.has-copilot-bar .container { max-width: 1200px; }
+    }
+    body.layout-focus .copilot-sidebar,
+    body.layout-focus .copilot-chip { display: none !important; }
+    body.layout-focus .grid-focus { display: grid; }
+    body:not(.layout-focus) .grid-focus { display: none; }
+    body.layout-focus { padding-right: 0; }
+    body.layout-focus.has-copilot-bar .container { max-width: 1200px; padding-right: 20px; }
+  </style>
+</head>
+<body class="has-copilot-bar">
+  <div class="bg-mesh"></div>
+  <div class="container">
+    <div class="main-chrome">
+      <header>
+        <h1>Interview Assistance</h1>
+        <p>Stealth copilot · Answers on the side · Esc to hide</p>
+      </header>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="setup">Setup</button>
+        <button class="tab" data-tab="practice">Practice</button>
+        <button class="tab" data-tab="topics">Likely questions</button>
+      </div>
+    </div>
+
+    <!-- SETUP -->
+    <div id="panel-setup" class="panel active main-chrome">
+      <div class="card">
+        <div class="card-title">Screen share — keep copilot private</div>
+        <ul class="checklist">
+          <li>In Zoom / Teams / Meet: share <strong>one window</strong> (IDE or test browser) — not entire screen</li>
+          <li>Put this app on a <strong>second monitor</strong> if you have one</li>
+          <li>Press <strong>Esc</strong> to hide answers instantly if you must share full screen</li>
+          <li>Use your <strong>phone</strong> off-camera to read answers as a backup</li>
+        </ul>
+        <p class="hint">Sharing your whole desktop will show this app to the interviewer.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">API key (free Gemini)</div>
+        <input type="password" id="apiKey" placeholder="Gemini API key from aistudio.google.com" />
+        <button class="btn btn-ghost" onclick="saveApiKey()">Save key</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Your interview context</div>
+        <label>Profile name</label>
+        <input id="profileName" placeholder="e.g. Alex – SDET – Acme" />
+        <div class="row2">
+          <div>
+            <label>Current role</label>
+            <input id="currentRole" placeholder="QA Automation Engineer" />
+          </div>
+          <div>
+            <label>Role applying for</label>
+            <input id="targetRole" placeholder="Senior SDET" />
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label>Company you are interviewing with (not a past employer)</label>
+            <input id="company" placeholder="Company you applied to (not a past employer)" />
+          </div>
+          <div>
+            <label>Years of experience</label>
+            <input id="yearsExperience" placeholder="8" />
+          </div>
+        </div>
+        <label>Skills (comma or line separated)</label>
+        <textarea id="manualSkills" rows="2" placeholder="Selenium, Java, API testing…"></textarea>
+        <label>Job description (optional)</label>
+        <textarea id="jd" rows="3" placeholder="Paste JD highlights…"></textarea>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Interview style</div>
+        <div class="row2">
+          <div>
+            <label>Tone</label>
+            <select id="tone">
+              <option value="confident">Confident</option>
+              <option value="calm">Calm</option>
+              <option value="enthusiastic">Enthusiastic</option>
+            </select>
+          </div>
+          <div>
+            <label>Detail level</label>
+            <select id="detailLevel">
+              <option value="brief">Brief</option>
+              <option value="balanced" selected>Balanced</option>
+              <option value="thorough">Thorough</option>
+            </select>
+          </div>
+        </div>
+        <label>Opening phrase (optional)</label>
+        <input id="opener" placeholder="Sure, so…" />
+        <label>Phrases to avoid</label>
+        <input id="avoidPhrases" placeholder="Certainly, Great question…" />
+      </div>
+
+      <div class="card">
+        <div class="card-title">Resume (PDF)</div>
+        <input type="file" id="resumeFile" accept=".pdf" />
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="analyzeResume()">Analyze resume</button>
+        </div>
+        <div id="resumeSummary" class="resume-summary"></div>
+        <label style="margin-top:12px">Project clarifications (optional)</label>
+        <p class="hint">One line per project — facts the resume parser may miss. Used when a question names that project.</p>
+        <textarea id="projectClarifications" rows="3" placeholder="ProjectName | Extra facts for that project only (optional)"></textarea>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Likely questions (research)</div>
+        <p class="hint">Cached locally after one fetch.</p>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="fetchResearch(false)">Fetch likely questions</button>
+          <button class="btn btn-ghost" onclick="fetchResearch(true)">Fetch with web search</button>
+        </div>
+        <label style="margin-top:12px">Or paste questions (one per line)</label>
+        <textarea id="manualQuestions" rows="4" placeholder="Tell me about yourself"></textarea>
+      </div>
+
+      <div class="card">
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="saveProfile()">Save profile</button>
+          <button class="btn btn-ghost" onclick="exportProfile()">Export JSON</button>
+          <button class="btn btn-ghost" onclick="importProfile()">Import JSON</button>
+        </div>
+        <div class="status-pill ready" id="setupStatus"><span class="dot"></span><span id="setupStatusText">Ready</span></div>
+      </div>
+    </div>
+
+    <!-- PRACTICE -->
+    <div id="panel-practice" class="panel">
+      <div class="practice-copilot-wrap">
+        <div class="practice-input-col">
+          <div class="card">
+            <div class="practice-toolbar">
+              <label class="hint" style="display:flex;align-items:center;gap:8px;margin:0">
+                Speed
+                <select id="answerSpeed" onchange="saveAnswerSpeed()" style="width:auto;margin:0;min-width:100px">
+                  <option value="fast">Fast (streaming)</option>
+                  <option value="quality">Quality</option>
+                </select>
+              </label>
+              <button class="btn btn-ghost" id="layoutToggle" onclick="toggleLayout()">Layout: Copilot</button>
+              <button class="btn btn-ghost" onclick="openCopilotPopup()">Pop-out copilot</button>
+            </div>
+            <p class="hint">Fast = same answer style, streamed (quick) · Quality = non-streamed, JSON-structured</p>
+
+            <div class="call-hint" id="callCaptureHint">
+              <strong>Capturing the question:</strong> With <strong>headphones</strong>, the mic only hears you — repeat or type the question (best for stealth).
+              With <strong>speaker</strong>, laptop mic may pick up the interviewer; enable Call listen mode below.
+            </div>
+
+            <p class="speech-unsupported" id="speechUnsupported" hidden></p>
+            <p class="shortcut-hint">Esc or Cmd+Shift+H — hide/show answer panel · Hold Space while Practice tab is active — talk</p>
+
+            <div class="card-title">Interviewer question</div>
+            <div class="mic-row">
+              <button type="button" class="mic-sm" id="micQuestion" onclick="toggleMic('question')" title="Push to talk">🎤</button>
+              <select id="speechLang" onchange="updateSpeechLang()" style="width:auto;margin:0;flex:1">
+                <option value="en-US">English (US)</option>
+                <option value="en-IN">English (India)</option>
+                <option value="en-GB">English (UK)</option>
+              </select>
+            </div>
+            <div class="live-transcript empty" id="liveTranscriptQ">Click mic or hold Space — speak, click again to stop</div>
+            <label class="hint" style="display:flex;align-items:center;gap:8px;margin:0 0 10px">
+              <input type="checkbox" id="callListenMode" style="width:auto;margin:0" />
+              Call listen mode (keep mic on between phrases — speaker audio)
+            </label>
+            <textarea id="question" rows="3" placeholder="Type or speak the interview question…"></textarea>
+
+            <div class="card-title" style="margin-top:4px">My thoughts</div>
+            <div class="mic-row">
+              <button type="button" class="mic-sm" id="micThoughts" onclick="toggleMic('thoughts')">💭</button>
+              <span class="hint">Private notes — woven into answer</span>
+            </div>
+            <div class="live-transcript empty" id="liveTranscriptT"></div>
+            <textarea id="thoughts" rows="2" placeholder="Keywords to mention…"></textarea>
+
+            <div class="btn-group">
+              <button class="btn btn-primary" onclick="generateAnswer()">Generate answer</button>
+              <button class="btn btn-ghost" onclick="clearPractice()">Clear</button>
+            </div>
+            <div class="status-pill ready" id="practiceStatus"><span class="dot"></span><span id="practiceStatusText">Ready</span></div>
+          </div>
+        </div>
+
+        <!-- Focus mode fallback grid -->
+        <div class="grid-focus">
+          <div class="card">
+            <div class="card-title">Answer (focus mode)</div>
+            <div class="response" id="responseFocus">…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOPICS -->
+    <div id="panel-topics" class="panel main-chrome">
+      <div class="card">
+        <div class="card-title">Likely topics</div>
+        <ul class="topic-list" id="topicList"></ul>
+        <p id="researchNotes" class="hint"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fixed copilot panel (does not block center of screen) -->
+  <aside class="copilot-sidebar" id="copilotSidebar" aria-label="Answer copilot">
+    <div class="copilot-sidebar-header">
+      <h3>Your script</h3>
+      <div class="copilot-actions">
+        <button type="button" onclick="toggleTeleprompter()" title="Line view">Lines</button>
+        <button type="button" onclick="toggleLargeText()" title="Text size">A+</button>
+        <button type="button" onclick="minimizeCopilot()" title="Minimize">—</button>
+        <button type="button" onclick="panicHideToggle()" title="Hide">Hide</button>
+      </div>
+    </div>
+    <div class="response" id="response">Complete Setup, then generate an answer…</div>
+    <div class="meta-line" id="metaLine" hidden></div>
+    <div class="teleprompter" id="teleprompter" hidden></div>
+  </aside>
+
+  <button type="button" class="copilot-chip" id="copilotChip" onclick="expandCopilot()">
+    Show answer
+    <small id="chipPreview"></small>
+  </button>
+
+<script src="interview_app.js"></script>
+</body>
+</html>

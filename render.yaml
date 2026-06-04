@@ -1,0 +1,10 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Deploy: New → Blueprint → connect repo, or New → Web Service with these settings.
+services:
+  - type: web
+    name: interview_assistance
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn backend:app --bind 0.0.0.0:$PORT
+    healthCheckPath: /health
